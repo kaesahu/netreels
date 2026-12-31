@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Maximize2, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { Play, RotateCcw } from 'lucide-react';
 import { VIDEO_IDS, type AudioMode, type LearningShort } from '../data/types';
 
 declare global {
@@ -61,11 +61,14 @@ function loadYouTubeAPI(): Promise<void> {
   return ytApiPromise;
 }
 
+export type VideoFitMode = 'fill' | 'fit';
+
 export interface YouTubeSegmentPlayerHandle {
   seekToGlobal: (globalSec: number) => void;
   seekLocal: (localSec: number) => void;
   replay: () => void;
   togglePlay: () => void;
+  toggleMute: () => boolean;
   pause: () => void;
   play: () => void;
   nudge: (deltaSec: number) => void;
@@ -77,6 +80,7 @@ interface Props {
   audioMode: AudioMode;
   playbackRate: number;
   autoLoop: boolean;
+  fitMode: VideoFitMode;
   hideIframe?: boolean;
   onTimeUpdate: (globalSec: number, localSec: number) => void;
   onPlayStateChange: (isPlaying: boolean) => void;
@@ -91,6 +95,7 @@ export const YouTubeSegmentPlayer = forwardRef<YouTubeSegmentPlayerHandle, Props
       audioMode,
       playbackRate,
       autoLoop,
+      fitMode,
       hideIframe = false,
       onTimeUpdate,
       onPlayStateChange,
@@ -99,7 +104,6 @@ export const YouTubeSegmentPlayer = forwardRef<YouTubeSegmentPlayerHandle, Props
     },
     ref
   ) {
-    const wrapperRef = useRef<HTMLDivElement | null>(null);
     const containerRef = useRef<HTMLDivElement | null>(null);
     const playerRef = useRef<YTPlayerInstance | null>(null);
     const readyRef = useRef(false);
@@ -118,7 +122,6 @@ export const YouTubeSegmentPlayer = forwardRef<YouTubeSegmentPlayerHandle, Props
 
     const [isReady, setIsReady] = useState(false);
     const [isPlaying, setIsPlaying] = useState(false);
-    const [isMuted, setIsMuted] = useState(false);
     const [hasUserInteracted, setHasUserInteracted] = useState(false);
     const [segmentFinished, setSegmentFinished] = useState(false);
     const [skipToast, setSkipToast] = useState<string | null>(null);
@@ -196,6 +199,15 @@ export const YouTubeSegmentPlayer = forwardRef<YouTubeSegmentPlayerHandle, Props
           playerRef.current.playVideo();
         }
       },
+      toggleMute() {
+        if (!readyRef.current || !playerRef.current) return false;
+        if (playerRef.current.isMuted()) {
+          playerRef.current.unMute();
+          return false;
+        }
+        playerRef.current.mute();
+        return true;
+      },
       pause() {
         if (readyRef.current && playerRef.current) {
           playerRef.current.pauseVideo();
@@ -246,7 +258,7 @@ export const YouTubeSegmentPlayer = forwardRef<YouTubeSegmentPlayerHandle, Props
             rel: 0,
             modestbranding: 1,
             playsinline: 1,
-            fs: 1,
+            fs: 0,
             iv_load_policy: 3,
             cc_load_policy: 0,
             disablekb: 1,
@@ -370,7 +382,7 @@ export const YouTubeSegmentPlayer = forwardRef<YouTubeSegmentPlayerHandle, Props
       const rect = e.currentTarget.getBoundingClientRect();
       const relX = (e.clientX - rect.left) / rect.width;
       const zone: 'left' | 'center' | 'right' =
-        relX < 0.28 ? 'left' : relX > 0.72 ? 'right' : 'center';
+        relX < 0.25 ? 'left' : relX > 0.75 ? 'right' : 'center';
 
       const now = Date.now();
       const isDoubleTap =
@@ -416,63 +428,53 @@ export const YouTubeSegmentPlayer = forwardRef<YouTubeSegmentPlayerHandle, Props
       }, 220);
     };
 
-    const toggleMute = (e: React.MouseEvent) => {
-      e.stopPropagation();
-      if (!readyRef.current || !playerRef.current) return;
-      if (playerRef.current.isMuted()) {
-        playerRef.current.unMute();
-        setIsMuted(false);
-      } else {
-        playerRef.current.mute();
-        setIsMuted(true);
-      }
-    };
-
-    const handleFullscreen = (e: React.MouseEvent) => {
-      e.stopPropagation();
-      if (!hasUserInteracted && readyRef.current && playerRef.current) {
-        setHasUserInteracted(true);
-        playerRef.current.playVideo();
-      }
-      const target =
-        (containerRef.current?.querySelector('iframe') as HTMLElement | null) ??
-        wrapperRef.current;
-      if (!target) return;
-      if (document.fullscreenElement) {
-        document.exitFullscreen().catch(() => {});
-      } else if (target.requestFullscreen) {
-        target.requestFullscreen().catch(() => {});
-      }
-    };
-
     const iframeHidden = hideIframe || !hasUserInteracted;
+    const posterSrc = `https://i.ytimg.com/vi/${VIDEO_IDS[audioMode]}/hqdefault.jpg`;
 
     return (
-      <div
-        ref={wrapperRef}
-        className="relative w-full h-full bg-zinc-950 overflow-hidden rounded-none border-y border-white/10 sm:rounded-xl sm:border shadow-2xl select-none group"
-      >
-        {/* Persistent YouTube IFrame container — display:none when poster/scrolling/drawer is active so OOPIF never bleeds over UI */}
-        <div
-          ref={containerRef}
-          className={`w-full h-full pointer-events-none [&>iframe]:w-full [&>iframe]:h-full [&>iframe]:block [&>iframe]:border-0 ${
-            iframeHidden ? 'hidden' : 'block'
-          }`}
-        />
-
-        {/* Crisp HD thumbnail poster shown before playback or while covered */}
-        {iframeHidden && (
+      <div className="relative w-full h-full bg-black overflow-hidden select-none">
+        {/* Ambient blurred backdrop when in Fit (16:9) mode so there are no harsh black bars */}
+        {fitMode === 'fit' && (
           <img
-            src={`https://i.ytimg.com/vi/${VIDEO_IDS[audioMode]}/hqdefault.jpg`}
-            alt={short.title}
-            className="absolute inset-0 w-full h-full object-cover scale-[1.03] brightness-75 pointer-events-none"
+            src={posterSrc}
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full object-cover blur-2xl scale-125 opacity-35 pointer-events-none"
           />
         )}
 
-        {/* Interactive Reels tap overlay (passes vertical scroll gestures cleanly via touch-pan-y!) */}
+        {/* Video Frame Container:
+            - 'fill': True 9:16 Instagram Reels full-screen vertical fill (height: 100%, 16:9 centered crop)
+            - 'fit': Uncropped full-width 16:9 diagram positioned in upper-center clear of bottom caption & icon rail */}
+        <div
+          className={
+            fitMode === 'fill'
+              ? 'absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-full aspect-video min-w-full'
+              : 'absolute left-0 right-0 top-[35%] -translate-y-1/2 w-full aspect-video shadow-2xl'
+          }
+        >
+          {/* Persistent YouTube IFrame — display:none while poster/scroll/drawer covers it */}
+          <div
+            ref={containerRef}
+            className={`w-full h-full pointer-events-none [&>iframe]:w-full [&>iframe]:h-full [&>iframe]:block [&>iframe]:border-0 ${
+              iframeHidden ? 'hidden' : 'block'
+            }`}
+          />
+
+          {/* Crisp poster shown before playback or while covered */}
+          {iframeHidden && (
+            <img
+              src={posterSrc}
+              alt={short.title}
+              className="w-full h-full object-cover brightness-90 pointer-events-none"
+            />
+          )}
+        </div>
+
+        {/* Full-screen Reels tap target (tap to play/pause, double-tap left/right ±5s, center Got It) */}
         <div
           onClick={handleSurfaceClick}
-          className="absolute inset-0 cursor-pointer touch-pan-y flex items-center justify-center transition-colors bg-gradient-to-t from-black/50 via-transparent to-black/20"
+          className="absolute inset-0 cursor-pointer flex items-center justify-center"
         >
           {skipToast && (
             <div className="px-4 py-2 rounded-full bg-black/75 border border-white/20 text-sm font-mono font-bold text-white shadow-xl animate-heart-pop">
@@ -481,43 +483,14 @@ export const YouTubeSegmentPlayer = forwardRef<YouTubeSegmentPlayerHandle, Props
           )}
 
           {!skipToast && (!isPlaying || !isReady) && (
-            <div className="flex flex-col items-center gap-1.5 bg-black/65 backdrop-blur-md px-5 py-3 rounded-2xl border border-white/20 shadow-2xl transition-transform group-hover:scale-105">
+            <div className="w-16 h-16 rounded-full bg-black/55 backdrop-blur-md border border-white/25 flex items-center justify-center shadow-2xl transition-transform active:scale-95">
               {segmentFinished ? (
-                <>
-                  <RotateCcw className="w-7 h-7 text-amber-400" />
-                  <span className="text-xs font-semibold text-white">Replay Short #{short.id}</span>
-                </>
+                <RotateCcw className="w-7 h-7 text-amber-400" />
               ) : (
-                <>
-                  <Play className="w-7 h-7 text-white fill-white ml-0.5" />
-                  <span className="text-xs font-medium text-zinc-100">
-                    {isReady ? `Play Short #${short.id}` : 'Loading 3D Video…'}
-                  </span>
-                </>
+                <Play className="w-7 h-7 text-white fill-white ml-1" />
               )}
             </div>
           )}
-        </div>
-
-        {/* Floating Fullscreen + Mute controls */}
-        <div className="absolute bottom-2 right-2 z-10 flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={handleFullscreen}
-            aria-label="Fullscreen video"
-            title="Fullscreen for inspecting 3D diagrams"
-            className="w-9 h-9 rounded-full bg-black/65 hover:bg-black/85 border border-white/15 text-white backdrop-blur-sm flex items-center justify-center transition"
-          >
-            <Maximize2 className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={toggleMute}
-            aria-label={isMuted ? 'Unmute video' : 'Mute video'}
-            className="w-9 h-9 rounded-full bg-black/65 hover:bg-black/85 border border-white/15 text-white backdrop-blur-sm flex items-center justify-center transition"
-          >
-            {isMuted ? <VolumeX className="w-4 h-4 text-rose-400" /> : <Volume2 className="w-4 h-4" />}
-          </button>
         </div>
       </div>
     );
