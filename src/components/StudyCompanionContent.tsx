@@ -331,7 +331,7 @@ export function StudyCompanionContent({
                 onChange={(e) => onNoteChange(e.target.value)}
                 placeholder="Write a quick reminder in your own words (auto-saved)..."
                 rows={3}
-                className="w-full rounded-xl bg-zinc-900 border border-white/10 focus:border-amber-400/60 focus:outline-none px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 resize-none"
+                className="w-full rounded-xl bg-zinc-900 border border-white/10 focus:border-amber-400/60 focus:outline-none px-3 py-2 text-base sm:text-xs text-zinc-100 placeholder:text-zinc-500 resize-none"
               />
             </div>
 

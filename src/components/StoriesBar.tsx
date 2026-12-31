@@ -68,7 +68,7 @@ export function StoriesBar({ activeChapterId, understoodIds, onSelectChapter }: 
       <div
         ref={scrollerRef}
         onScroll={updateScrollButtons}
-        className="flex items-center gap-3 overflow-x-auto no-scrollbar px-3 sm:px-9 py-2"
+        className="flex items-center gap-2.5 sm:gap-3 overflow-x-auto no-scrollbar px-2.5 sm:px-9 py-1.5 sm:py-2"
       >
         {CHAPTERS.map((chapter) => {
           const chShorts = getShortsForChapter(chapter.id);
@@ -87,12 +87,12 @@ export function StoriesBar({ activeChapterId, understoodIds, onSelectChapter }: 
               ref={isActive ? activeElRef : null}
               type="button"
               onClick={() => onSelectChapter(chapter.id)}
-              className="flex flex-col items-center gap-1 shrink-0 group focus:outline-none"
+              className="flex flex-col items-center gap-0.5 sm:gap-1 shrink-0 group focus:outline-none"
               title={`Chapter ${chapter.id}: ${chapter.title} (${masteredCount}/${total} mastered)`}
             >
-              <div className="relative w-14 h-14 flex items-center justify-center">
+              <div className="relative w-11 h-11 sm:w-14 sm:h-14 flex items-center justify-center">
                 {/* Base / Instagram gradient ring */}
-                <svg className="absolute inset-0 w-14 h-14 -rotate-90" viewBox="0 0 56 56">
+                <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 56 56">
                   <defs>
                     <linearGradient id={`ig-grad-${chapter.id}`} x1="0%" y1="0%" x2="100%" y2="100%">
                       <stop offset="0%" stopColor="#f59e0b" />
@@ -100,16 +100,14 @@ export function StoriesBar({ activeChapterId, understoodIds, onSelectChapter }: 
                       <stop offset="100%" stopColor="#8b5cf6" />
                     </linearGradient>
                   </defs>
-                  {/* Track */}
                   <circle
                     cx="28"
                     cy="28"
                     r={radius}
                     fill="none"
                     stroke={isActive ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.12)'}
-                    strokeWidth="2.5"
+                    strokeWidth="2.8"
                   />
-                  {/* Progress or active arc */}
                   {(pct > 0 || isActive) && (
                     <circle
                       cx="28"
@@ -117,7 +115,7 @@ export function StoriesBar({ activeChapterId, understoodIds, onSelectChapter }: 
                       r={radius}
                       fill="none"
                       stroke={isComplete ? '#10b981' : `url(#ig-grad-${chapter.id})`}
-                      strokeWidth={isActive ? '3' : '2.5'}
+                      strokeWidth={isActive ? '3.2' : '2.8'}
                       strokeLinecap="round"
                       strokeDasharray={circumference}
                       strokeDashoffset={isActive && pct === 0 ? 0 : strokeOffset}
@@ -128,7 +126,7 @@ export function StoriesBar({ activeChapterId, understoodIds, onSelectChapter }: 
 
                 {/* Inner avatar circle */}
                 <div
-                  className={`w-11 h-11 rounded-full flex items-center justify-center text-lg transition-transform duration-200 group-hover:scale-105 ${
+                  className={`w-8 h-8 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-sm sm:text-lg transition-transform duration-200 group-hover:scale-105 ${
                     isActive
                       ? 'bg-zinc-800 ring-2 ring-black'
                       : 'bg-zinc-900/90 ring-2 ring-black'
@@ -139,7 +137,7 @@ export function StoriesBar({ activeChapterId, understoodIds, onSelectChapter }: 
 
                 {/* Chapter number or complete checkmark badge */}
                 <span
-                  className={`absolute -bottom-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full text-[9px] font-bold flex items-center justify-center border-2 border-black ${
+                  className={`absolute -bottom-0.5 -right-0.5 min-w-[16px] sm:min-w-[18px] h-[16px] sm:h-[18px] px-1 rounded-full text-[8.5px] sm:text-[9px] font-bold flex items-center justify-center border-2 border-black ${
                     isComplete
                       ? 'bg-emerald-500 text-black'
                       : isActive
@@ -152,7 +150,7 @@ export function StoriesBar({ activeChapterId, understoodIds, onSelectChapter }: 
               </div>
 
               <span
-                className={`text-[10px] leading-tight max-w-[60px] truncate transition-colors ${
+                className={`text-[9.5px] sm:text-[10px] leading-tight max-w-[52px] sm:max-w-[60px] truncate transition-colors ${
                   isActive
                     ? 'text-white font-semibold'
                     : isComplete

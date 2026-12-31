@@ -88,7 +88,7 @@ export function CurriculumView({
                 if (initialQuery) onClearInitialQuery();
               }}
               placeholder="Search any concept, port, tool, or spoken word (e.g. CIDR, 443, ARP, QUIC, Nginx)..."
-              className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-zinc-900 border border-white/10 focus:border-amber-400/60 focus:outline-none text-sm text-white placeholder:text-zinc-500"
+              className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-zinc-900 border border-white/10 focus:border-amber-400/60 focus:outline-none text-base sm:text-sm text-white placeholder:text-zinc-500"
             />
             {query && (
               <button

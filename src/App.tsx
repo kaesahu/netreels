@@ -44,8 +44,9 @@ export default function App() {
 
   return (
     <div className="h-[100dvh] w-full flex flex-col bg-black text-white overflow-hidden">
-      {/* Slim Instagram-Style Top App Bar */}
-      <header className="h-12 px-4 border-b border-white/10 bg-black/95 backdrop-blur-md flex items-center justify-between shrink-0 z-20">
+      {/* Slim Instagram-Style Top App Bar (iOS notch safe-top) */}
+      <header className="safe-top border-b border-white/10 bg-black/95 backdrop-blur-md shrink-0 z-20">
+        <div className="h-11 sm:h-12 px-3 sm:px-4 flex items-center justify-between">
         <button
           type="button"
           onClick={() => setNavTab('reels')}
@@ -85,6 +86,7 @@ export default function App() {
             {state.understoodIds.length}/65
           </span>
         </button>
+        </div>
       </header>
 
       {/* Main Content Area */}
@@ -148,7 +150,7 @@ export default function App() {
 
       {/* Instagram-Style Bottom Navigation Bar */}
       <nav className="border-t border-white/10 bg-black/95 backdrop-blur-md safe-bottom shrink-0 z-20">
-        <div className="max-w-md mx-auto grid grid-cols-4 h-14">
+        <div className="max-w-md mx-auto grid grid-cols-4 h-12 sm:h-14">
           <button
             type="button"
             onClick={() => setNavTab('reels')}
