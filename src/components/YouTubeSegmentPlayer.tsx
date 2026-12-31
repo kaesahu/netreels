@@ -444,37 +444,47 @@ export const YouTubeSegmentPlayer = forwardRef<YouTubeSegmentPlayerHandle, Props
         )}
 
         {/* Video Frame Container:
-            - 'fill': True 9:16 Instagram Reels full-screen vertical fill (height: 100%, 16:9 centered crop)
-            - 'fit': Uncropped full-width 16:9 diagram positioned in upper-center clear of bottom caption & icon rail */}
+            - 'fit' (default): 100% uncropped 16:9 frame — full width in portrait (above caption/rail), full height in landscape!
+            - 'fill': Optional 9:16 vertical zoom-fill */}
         <div
           className={
             fitMode === 'fill'
               ? 'absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-full aspect-video min-w-full'
-              : 'absolute left-0 right-0 top-[35%] -translate-y-1/2 w-full aspect-video shadow-2xl'
+              : 'absolute inset-0 flex items-center justify-center pb-28 sm:pb-24 landscape:pb-0'
           }
         >
-          {/* Persistent YouTube IFrame — display:none while poster/scroll/drawer covers it */}
           <div
-            ref={containerRef}
-            className={`w-full h-full pointer-events-none [&>iframe]:w-full [&>iframe]:h-full [&>iframe]:block [&>iframe]:border-0 ${
-              iframeHidden ? 'hidden' : 'block'
-            }`}
-          />
-
-          {/* Crisp poster shown before playback or while covered */}
-          {iframeHidden && (
-            <img
-              src={posterSrc}
-              alt={short.title}
-              className="w-full h-full object-cover brightness-90 pointer-events-none"
+            className={
+              fitMode === 'fill'
+                ? 'w-full h-full relative'
+                : 'relative w-full max-h-full aspect-video shadow-2xl'
+            }
+          >
+            {/* Persistent YouTube IFrame — display:none while poster/scroll/drawer covers it */}
+            <div
+              ref={containerRef}
+              className={`w-full h-full pointer-events-none [&>iframe]:w-full [&>iframe]:h-full [&>iframe]:block [&>iframe]:border-0 ${
+                iframeHidden ? 'hidden' : 'block'
+              }`}
             />
-          )}
+
+            {/* Crisp poster shown before playback or while covered */}
+            {iframeHidden && (
+              <img
+                src={posterSrc}
+                alt={short.title}
+                className="w-full h-full object-contain bg-black brightness-95 pointer-events-none"
+              />
+            )}
+          </div>
         </div>
 
         {/* Full-screen Reels tap target (tap to play/pause, double-tap left/right ±5s, center Got It) */}
         <div
           onClick={handleSurfaceClick}
-          className="absolute inset-0 cursor-pointer flex items-center justify-center"
+          className={`absolute inset-0 cursor-pointer flex items-center justify-center ${
+            fitMode === 'fit' ? 'pb-28 sm:pb-24 landscape:pb-0' : ''
+          }`}
         >
           {skipToast && (
             <div className="px-4 py-2 rounded-full bg-black/75 border border-white/20 text-sm font-mono font-bold text-white shadow-xl animate-heart-pop">

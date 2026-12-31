@@ -96,7 +96,7 @@ export function ReelsView({
   const [isScrubbing, setIsScrubbing] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [isFeedScrolling, setIsFeedScrolling] = useState(false);
-  const [fitMode, setFitMode] = useState<VideoFitMode>('fill');
+  const [fitMode, setFitMode] = useState<VideoFitMode>('fit');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [chaptersOpen, setChaptersOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -441,17 +441,29 @@ export function ReelsView({
                       className={
                         fitMode === 'fill'
                           ? 'absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-full aspect-video min-w-full'
-                          : 'absolute left-0 right-0 top-[35%] -translate-y-1/2 w-full aspect-video'
+                          : 'absolute inset-0 flex items-center justify-center pb-28 sm:pb-24 landscape:pb-0'
                       }
                     >
-                      <img
-                        src={posterSrc}
-                        alt={short.title}
-                        loading="lazy"
-                        className="w-full h-full object-cover brightness-90"
-                      />
+                      <div
+                        className={
+                          fitMode === 'fill'
+                            ? 'w-full h-full'
+                            : 'w-full max-h-full aspect-video shadow-2xl'
+                        }
+                      >
+                        <img
+                          src={posterSrc}
+                          alt={short.title}
+                          loading="lazy"
+                          className="w-full h-full object-contain bg-black brightness-95"
+                        />
+                      </div>
                     </div>
-                    <div className="absolute inset-0 flex items-center justify-center">
+                    <div
+                      className={`absolute inset-0 flex items-center justify-center ${
+                        fitMode === 'fit' ? 'pb-28 sm:pb-24 landscape:pb-0' : ''
+                      }`}
+                    >
                       <div className="w-16 h-16 rounded-full bg-black/55 backdrop-blur-md border border-white/25 flex items-center justify-center shadow-2xl">
                         <Play className="w-7 h-7 text-white fill-white ml-1" />
                       </div>
@@ -606,21 +618,21 @@ export function ReelsView({
                       />
                     </button>
 
-                    {/* Aspect Ratio Toggle: Full 9:16 Fill <-> Wide 16:9 Fit */}
+                    {/* Aspect Ratio Toggle: Default Uncropped 16:9 Fit <-> Optional 9:16 Zoom Fill */}
                     <button
                       type="button"
-                      onClick={() => setFitMode((m) => (m === 'fill' ? 'fit' : 'fill'))}
-                      aria-label={fitMode === 'fill' ? 'Fit 16:9 full diagram' : 'Fill 9:16 screen'}
-                      title={fitMode === 'fill' ? 'Show full 16:9 wide diagram' : 'Fill 9:16 Reels screen'}
+                      onClick={() => setFitMode((m) => (m === 'fit' ? 'fill' : 'fit'))}
+                      aria-label={fitMode === 'fit' ? 'Zoom to fill 9:16' : 'Fit full 16:9 frame'}
+                      title={fitMode === 'fit' ? 'Zoom to fill screen' : 'Show full uncropped 16:9 frame'}
                       className="flex flex-col items-center gap-0.5 active:scale-90 transition"
                     >
-                      {fitMode === 'fill' ? (
-                        <Minimize2 className="w-6 h-6 text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]" />
+                      {fitMode === 'fit' ? (
+                        <Maximize2 className="w-6 h-6 text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]" />
                       ) : (
-                        <Maximize2 className="w-6 h-6 text-amber-400 drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]" />
+                        <Minimize2 className="w-6 h-6 text-amber-400 drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]" />
                       )}
                       <span className="text-[9.5px] font-semibold text-white/90 drop-shadow">
-                        {fitMode === 'fill' ? 'Fit' : 'Fill'}
+                        {fitMode === 'fit' ? 'Zoom' : 'Fit'}
                       </span>
                     </button>
 
@@ -829,21 +841,21 @@ export function ReelsView({
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={() => setFitMode('fill')}
-                  className={`py-2 rounded-xl text-xs font-semibold transition ${
-                    fitMode === 'fill' ? 'bg-white text-black' : 'bg-zinc-900 text-zinc-300'
-                  }`}
-                >
-                  9:16 Reels Fill
-                </button>
-                <button
-                  type="button"
                   onClick={() => setFitMode('fit')}
                   className={`py-2 rounded-xl text-xs font-semibold transition ${
                     fitMode === 'fit' ? 'bg-white text-black' : 'bg-zinc-900 text-zinc-300'
                   }`}
                 >
-                  16:9 Full Diagram
+                  Full Frame (16:9)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFitMode('fill')}
+                  className={`py-2 rounded-xl text-xs font-semibold transition ${
+                    fitMode === 'fill' ? 'bg-white text-black' : 'bg-zinc-900 text-zinc-300'
+                  }`}
+                >
+                  Zoom Fill (9:16)
                 </button>
               </div>
             </div>
