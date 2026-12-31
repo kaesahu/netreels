@@ -215,7 +215,6 @@ export const YouTubeSegmentPlayer = forwardRef<YouTubeSegmentPlayerHandle, Props
       nudge(deltaSec: number) {
         doNudge(deltaSec);
       },
-      // Called synchronously on tap/swipe so iOS Safari keeps playback unlocked across shorts
       primeGesturePlay(startSec: number) {
         if (!readyRef.current || !playerRef.current || !hasUserInteracted) return;
         endedForShortRef.current = null;
@@ -395,7 +394,6 @@ export const YouTubeSegmentPlayer = forwardRef<YouTubeSegmentPlayerHandle, Props
 
       lastTapRef.current = { time: now, zone };
 
-      // Immediate play on first tap (never delay inside setTimeout so mobile Safari honors gesture)
       if (!hasUserInteracted || !isPlaying) {
         if (!readyRef.current || !playerRef.current) return;
         setHasUserInteracted(true);
@@ -408,7 +406,6 @@ export const YouTubeSegmentPlayer = forwardRef<YouTubeSegmentPlayerHandle, Props
         return;
       }
 
-      // When already playing, slight delay distinguishes single-tap pause from double-tap ±5s / Got It
       if (singleTapTimerRef.current) window.clearTimeout(singleTapTimerRef.current);
       singleTapTimerRef.current = window.setTimeout(() => {
         singleTapTimerRef.current = null;
@@ -448,21 +445,23 @@ export const YouTubeSegmentPlayer = forwardRef<YouTubeSegmentPlayerHandle, Props
       }
     };
 
+    const iframeHidden = hideIframe || !hasUserInteracted;
+
     return (
       <div
         ref={wrapperRef}
-        className="relative w-full aspect-video bg-zinc-950 overflow-hidden rounded-none border-y border-white/10 sm:rounded-xl sm:border shadow-2xl select-none group"
+        className="relative w-full h-full bg-zinc-950 overflow-hidden rounded-none border-y border-white/10 sm:rounded-xl sm:border shadow-2xl select-none group"
       >
-        {/* Persistent YouTube IFrame container — display:none when poster or mobile drawer is active so OOPIF never bleeds over overlays */}
+        {/* Persistent YouTube IFrame container — display:none when poster/scrolling/drawer is active so OOPIF never bleeds over UI */}
         <div
           ref={containerRef}
           className={`w-full h-full pointer-events-none [&>iframe]:w-full [&>iframe]:h-full [&>iframe]:block [&>iframe]:border-0 ${
-            hideIframe || !hasUserInteracted ? 'hidden' : 'block'
+            iframeHidden ? 'hidden' : 'block'
           }`}
         />
 
-        {/* Crisp HD thumbnail poster shown cleanly before first playback interaction or while drawer covers player */}
-        {(!hasUserInteracted || hideIframe) && (
+        {/* Crisp HD thumbnail poster shown before playback or while covered */}
+        {iframeHidden && (
           <img
             src={`https://i.ytimg.com/vi/${VIDEO_IDS[audioMode]}/hqdefault.jpg`}
             alt={short.title}
@@ -470,10 +469,10 @@ export const YouTubeSegmentPlayer = forwardRef<YouTubeSegmentPlayerHandle, Props
           />
         )}
 
-        {/* Interactive Reels tap overlay (tap to play/pause, double-tap left/right for ±5s, double-tap center for Got It) */}
+        {/* Interactive Reels tap overlay (passes vertical scroll gestures cleanly via touch-pan-y!) */}
         <div
           onClick={handleSurfaceClick}
-          className="absolute inset-0 cursor-pointer flex items-center justify-center transition-colors bg-gradient-to-t from-black/50 via-transparent to-black/20"
+          className="absolute inset-0 cursor-pointer touch-pan-y flex items-center justify-center transition-colors bg-gradient-to-t from-black/50 via-transparent to-black/20"
         >
           {skipToast && (
             <div className="px-4 py-2 rounded-full bg-black/75 border border-white/20 text-sm font-mono font-bold text-white shadow-xl animate-heart-pop">
@@ -500,7 +499,7 @@ export const YouTubeSegmentPlayer = forwardRef<YouTubeSegmentPlayerHandle, Props
           )}
         </div>
 
-        {/* Floating Fullscreen + Mute controls (44px-friendly touch targets) */}
+        {/* Floating Fullscreen + Mute controls */}
         <div className="absolute bottom-2 right-2 z-10 flex items-center gap-1.5">
           <button
             type="button"
