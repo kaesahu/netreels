@@ -95,6 +95,7 @@ export function ReelsView({
   const [localTimeSec, setLocalTimeSec] = useState(0);
   const [isScrubbing, setIsScrubbing] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
+  const [hasStartedPlayback, setHasStartedPlayback] = useState(false);
   const [isFeedScrolling, setIsFeedScrolling] = useState(false);
   const [fitMode, setFitMode] = useState<VideoFitMode>('fit');
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -157,6 +158,30 @@ export function ReelsView({
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
+  // Listen to native `scrollend` (iOS 17.4+ / Android Chrome) so isFeedScrolling NEVER gets stuck true
+  useEffect(() => {
+    const feed = feedRef.current;
+    if (!feed) return;
+    const onScrollEnd = () => {
+      if (scrollIdleTimerRef.current) {
+        window.clearTimeout(scrollIdleTimerRef.current);
+        scrollIdleTimerRef.current = null;
+      }
+      const h = feed.clientHeight;
+      if (h > 0) {
+        const idx = Math.round(feed.scrollTop / h);
+        const target = SHORTS[Math.max(0, Math.min(SHORTS.length - 1, idx))];
+        if (target && target.id !== activeShortIdRef.current) {
+          playerRef.current?.primeGesturePlay(target.startSec);
+          onSelectShort(target.id);
+        }
+      }
+      setIsFeedScrolling(false);
+    };
+    feed.addEventListener('scrollend', onScrollEnd);
+    return () => feed.removeEventListener('scrollend', onScrollEnd);
+  }, [onSelectShort]);
+
   const handleFeedScroll = () => {
     const feed = feedRef.current;
     if (!feed) return;
@@ -173,7 +198,7 @@ export function ReelsView({
         playerRef.current?.primeGesturePlay(target.startSec);
         onSelectShort(target.id);
       }
-    }, 120);
+    }, 140);
   };
 
   const goNext = useCallback(() => {
@@ -354,7 +379,10 @@ export function ReelsView({
           onTouchEnd={(e) => {
             const st = overlayTouchRef.current;
             overlayTouchRef.current = null;
-            if (!st || !st.dragging) return;
+            if (!st || !st.dragging) {
+              setIsFeedScrolling(false);
+              return;
+            }
             const dy = e.changedTouches[0].clientY - st.startY;
             const dt = Math.max(1, Date.now() - st.startTime);
             const velocity = Math.abs(dy) / dt;
@@ -366,6 +394,11 @@ export function ReelsView({
             } else {
               scrollToShort(activeShort.id, 'smooth');
             }
+          }}
+          onTouchCancel={() => {
+            overlayTouchRef.current = null;
+            setIsFeedScrolling(false);
+            scrollToShort(activeShort.id, 'instant' as ScrollBehavior);
           }}
           onWheel={(e) => {
             const feed = feedRef.current;
@@ -392,12 +425,14 @@ export function ReelsView({
             playbackRate={playbackRate}
             autoLoop={endBehavior === 'loop'}
             fitMode={fitMode}
-            hideIframe={!showLivePlayer}
+            hideIframe={anySheetOpen}
             onTimeUpdate={(g, l) => {
               setGlobalTimeSec(g);
               if (!isScrubbing) setLocalTimeSec(l);
             }}
-            onPlayStateChange={() => {}}
+            onPlayStateChange={(playing) => {
+              if (playing) setHasStartedPlayback(true);
+            }}
             onSegmentEnd={handleSegmentEnd}
             onDoubleTap={handleDoubleTap}
           />
@@ -426,9 +461,9 @@ export function ReelsView({
                 key={short.id}
                 className="relative h-full w-full snap-start snap-always shrink-0 overflow-hidden"
               >
-                {/* Full-screen poster backdrop shown while scrolling or for adjacent slides */}
-                {isNearby && (!isCurrent || !showLivePlayer) && (
-                  <div className="absolute inset-0 bg-black overflow-hidden">
+                {/* Slide poster backdrop ONLY for adjacent slides or while actively scrolling (never stuck over current live video!) */}
+                {isNearby && (!isCurrent || isFeedScrolling || (!hasStartedPlayback && !showLivePlayer)) && (
+                  <div className="absolute inset-0 bg-black overflow-hidden pointer-events-none">
                     {fitMode === 'fit' && (
                       <img
                         src={posterSrc}
